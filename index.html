@@ -1059,6 +1059,14 @@
         <input type="text" id="cfgTitle" class="field-input" oninput="syncFromCreator()" />
       </div>
       <div class="field-group">
+        <label>Subtítulo / Etiqueta de Estreno</label>
+        <input type="text" id="cfgSubtitle" class="field-input" oninput="syncFromCreator()" />
+      </div>
+      <div class="field-group">
+        <label>3 Tarjetas Giratorias (una por línea)</label>
+        <textarea id="cfgReasons" class="field-textarea" style="min-height:66px;" oninput="syncFromCreator()"></textarea>
+      </div>
+      <div class="field-group">
         <label>Dedicatoria Principal</label>
         <textarea id="cfgDedication" class="field-textarea" oninput="syncFromCreator()"></textarea>
       </div>
@@ -1105,9 +1113,10 @@
       <div class="field-group">
         <label>Enlace de GitHub Pages para QR</label>
         <div style="display:flex; gap:8px;">
-          <input type="url" id="cfgQrUrl" class="field-input" placeholder="https://alexgamesdsk.github.io/estrenos/cliente.html" />
+          <input type="url" id="cfgQrUrl" class="field-input" placeholder="https://alexgamesdsk.github.io/Dedicatorias/" />
           <button type="button" class="dock-btn accent" onclick="generateQrCanvas()">Generar QR</button>
         </div>
+        <button type="button" class="dock-btn" style="width:100%; margin-top:7px;" onclick="copyLivePageUrl()">🔗 Copiar Enlace Activo</button>
       </div>
       <div id="qrPreviewWrap" style="display:none; text-align:center; margin-top:10px;">
         <canvas id="qrCanvas" width="240" height="280" style="border-radius:14px; max-width:100%;"></canvas>
@@ -1140,10 +1149,16 @@
     coupleNames: 'Tú & Yo',
     specialDate: '2024-02-14',
     title: 'NUESTRA HISTORIA',
+    subtitle: 'Edición Especial · Reproducción Exclusiva',
     dedication: 'Hay historias que dejan una huella tan bonita que ni el tiempo ni la distancia pueden borrar. Gracias por cada risa compartida, por los momentos sinceros y por todo lo que construimos juntos.',
     secretLetter: 'Guardo con enorme gratitud cada instante compartido. Fuiste una etapa inolvidable y siempre tendrás un lugar especial en mis mejores recuerdos.',
     signature: 'Con cariño sincero, siempre.',
     songTitle: 'Melodía de Nuestro Recuerdo',
+    reasons: [
+      'Cada risa compartida en los momentos sencillos.',
+      'La forma en que cada recuerdo sigue brillando.',
+      'Todo lo que vivimos y quedó guardado aquí.'
+    ],
     posterImg: SVG_DEFAULT_1,
     vipExtraSlides: [SVG_DEFAULT_2, SVG_DEFAULT_3],
     loveScore: 96,
@@ -1486,6 +1501,14 @@
       </section>
     ` : '';
 
+    const vipCertificateHtml = isVip ? `
+      <section class="glass-panel" style="border-color:rgba(250,204,21,0.45); background:linear-gradient(145deg, rgba(250,204,21,0.12), rgba(255,255,255,0.03));">
+        <div class="panel-label" style="color:#fde047;">★ PASE VIP · EDICIÓN DE COLECCIÓN</div>
+        <p style="font-size:13.5px; font-weight:800; margin-bottom:4px;">${escapeHtml(state.title)} — ${escapeHtml(state.coupleNames)}</p>
+        <p style="font-size:12px; color:var(--muted);">${escapeHtml(state.subtitle || 'Acceso completo a escenas, slider y reproductor de película')}</p>
+      </section>
+    ` : '';
+
     const creditsHtml = isPlusOrVip ? `
       <section class="credits-box credits-${state.platform}">
         <div class="panel-label">Créditos Finales · ${state.platform.toUpperCase()}</div>
@@ -1567,6 +1590,8 @@
       </section>
 
       ${plusBlocksHtml}
+
+      ${vipCertificateHtml}
 
       <section class="glass-panel">
         <div class="panel-label">Capítulos (${episodes.length} disponibles en plan ${state.tier.toUpperCase()})</div>
@@ -1722,7 +1747,7 @@
 
   function toggleFlipCard(card, event) {
     triggerButtonFX(event, 'love');
-    const messages = [
+    const messages = (state.reasons && state.reasons.length) ? state.reasons : [
       'Cada momento contigo valió la pena.',
       'Un recuerdo que ilumina cualquier día.',
       'Lo bueno de esta historia siempre quedará.'
@@ -1901,6 +1926,8 @@
     document.getElementById('cfgCoupleNames').value = state.coupleNames;
     document.getElementById('cfgSpecialDate').value = state.specialDate;
     document.getElementById('cfgTitle').value = state.title;
+    document.getElementById('cfgSubtitle').value = state.subtitle || '';
+    document.getElementById('cfgReasons').value = (state.reasons || []).join('\n');
     document.getElementById('cfgDedication').value = state.dedication;
     document.getElementById('cfgSecretLetter').value = state.secretLetter;
     document.getElementById('cfgSignature').value = state.signature;
@@ -1918,6 +1945,9 @@
     state.coupleNames = document.getElementById('cfgCoupleNames').value || 'Tú & Yo';
     state.specialDate = document.getElementById('cfgSpecialDate').value || '2024-02-14';
     state.title = document.getElementById('cfgTitle').value || 'NUESTRA HISTORIA';
+    state.subtitle = document.getElementById('cfgSubtitle').value || 'Edición Especial';
+    const rLines = (document.getElementById('cfgReasons').value || '').split('\n').map(s => s.trim()).filter(Boolean);
+    if (rLines.length) state.reasons = rLines;
     state.dedication = document.getElementById('cfgDedication').value;
     state.secretLetter = document.getElementById('cfgSecretLetter').value;
     state.signature = document.getElementById('cfgSignature').value;
@@ -2256,6 +2286,20 @@
     ctx.fillStyle = '#94a3b8';
     ctx.font = '11px sans-serif';
     ctx.fillText('Escanea e instala tu recuerdo', 120, 244);
+  }
+
+  function copyLivePageUrl() {
+    const input = document.getElementById('cfgQrUrl');
+    const slug = (state.clientName || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const defaultUrl = slug && slug !== 'cliente-demo'
+      ? `https://alexgamesdsk.github.io/Dedicatorias/${slug}.html`
+      : 'https://alexgamesdsk.github.io/Dedicatorias/';
+    const url = (input && input.value.trim()) ? input.value.trim() : defaultUrl;
+    if (input) input.value = url;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).catch(() => {});
+    }
+    alert('Enlace listo: ' + url);
   }
 
   function downloadQrPng() {
