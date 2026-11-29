@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#e50914" id="metaThemeColor" />
+<link rel="manifest" id="pwaManifestLink" href="" />
+<link rel="apple-touch-icon" id="appleTouchIcon" href="" />
+<title>Estudio de Dedicatorias Streaming · App Instalable</title>
+<style>
+  :root {
+    --accent: #e50914;
+    --accent-rgb: 229, 9, 20;
+    --bg: #08080b;
+    --surface: #121218;
+    --text: #ffffff;
+    --muted: rgba(255,255,255,0.74);
+    --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-display: Impact, "Arial Narrow", "Segoe UI", sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-main);
+    overflow-x: hidden;
+  }
+
+  #ambientCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 35;
+  }
+
+  /* =========================================================
+     1. PANTALLA DE INICIO POR PLATAFORMA Y PLAN
+     ========================================================= */
+  #startScreen {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 20px 124px;
+    text-align: center;
+    overflow-y: auto;
+  }
+
+  #startScreen.hidden {
+    display: none !important;
+    pointer-events: none !important;
+  }
+
+  #startScreen.plat-netflix {
+    background: radial-gradient(circle at 50% 25%, #3a0408 0%, #120204 52%, #050507 100%);
+  }
+  #startScreen.plat-disney {
+    background: radial-gradient(circle at 50% 20%, #0d2b6b 0%, #061233 55%, #03081a 100%);
+  }
+  #startScreen.plat-max {
+    background: radial-gradient(circle at 50% 25%, #2b0f54 0%, #110624 55%, #06030d 100%);
+  }
+  #startScreen.plat-prime {
+    background: radial-gradient(circle at 50% 25%, #07334d 0%, #071724 55%, #040b12 100%);
+  }
+
+  body.tier-vip #startScreen .start-inner {
+    border: 1.5px solid rgba(250, 204, 21, 0.55);
+    box-shadow: 0 0 42px rgba(250, 204, 21, 0.22), 0 20px 50px rgba(0,0,0,0.75);
+    border-radius: 24px;
+    padding: 22px 18px;
+    background: rgba(10, 10, 16, 0.6);
+  }
+
+  .start-inner {
+    width: 100%;
+    max-width: 390px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 13px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .start-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.08);
+  }
+
+  .vip-pass-tag {
+    font-size: 11px;
+    font-weight: 800;
+    color: #fde047;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+
+  .nf-avatar {
+    width: 82px;
+    height: 82px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #e50914, #8b0007);
+    border: 2px solid rgba(255,255,255,0.85);
+    box-shadow: 0 12px 34px rgba(229, 9, 20, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 44px;
+    font-weight: 900;
+    color: #fff;
+  }
+
+  .nf-play-circle {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #e50914;
+    border: none;
+    color: #fff;
+    font-size: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 0 0 10px rgba(229,9,20,0.22), 0 14px 30px rgba(229,9,20,0.6);
+    animation: pulseRing 2s infinite;
+  }
+
+  .ds-arc-wrap {
+    width: 210px;
+    height: 82px;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .ds-arc-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ds-logo-txt {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #fff;
+    text-shadow: 0 0 22px rgba(56, 189, 248, 0.75);
+  }
+  .ds-pill-btn {
+    padding: 14px 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.45);
+    background: linear-gradient(135deg, #0063e5, #1e90ff);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    cursor: pointer;
+  }
+
+  .max-gala-frame {
+    border: 1px solid rgba(192, 132, 252, 0.35);
+    padding: 20px 16px;
+    border-radius: 20px;
+    background: rgba(18, 8, 36, 0.75);
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .max-dots { display: flex; gap: 8px; }
+  .max-dots span {
+    width: 9px; height: 9px; border-radius: 50%; background: #c084fc;
+    animation: maxDotPulse 1.4s infinite ease-in-out;
+  }
+  .max-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .max-dots span:nth-child(3) { animation-delay: 0.4s; }
+  .max-ring-btn {
+    padding: 14px 26px;
+    border-radius: 999px;
+    border: 1.5px solid #c084fc;
+    background: linear-gradient(135deg, #581c87, #7e22ce);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+    cursor: pointer;
+  }
+
+  .pm-word { font-size: 28px; font-weight: 800; color: #fff; }
+  .pm-cta-btn {
+    padding: 14px 26px;
+    border-radius: 10px;
+    border: none;
+    background: #00a8e1;
+    color: #04131c;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+  }
+
+  .start-title {
+    font-size: clamp(21px, 6vw, 26px);
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    line-height: 1.15;
+    text-transform: uppercase;
+  }
+  .start-sub {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.45;
+    max-width: 310px;
+  }
+
+  /* =========================================================
+     2. INTRO CINEMATOGRÁFICA DE PLATAFORMA AL COMENZAR
+     ========================================================= */
+  #platformIntroOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 75;
+    background: #030306;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+  }
+  #platformIntroOverlay.open { display: flex; }
+
+  .nf-tudum-n {
+    font-family: var(--font-display);
+    font-size: 120px;
+    font-weight: 900;
+    color: #e50914;
+    text-shadow: 0 0 40px rgba(229,9,20,0.85);
+    animation: tudumZoom 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .nf-spectrum {
+    display: flex;
+    gap: 5px;
+    height: 36px;
+    margin-top: 10px;
+  }
+  .nf-spectrum span {
+    width: 6px;
+    border-radius: 3px;
+    animation: specGrow 1.4s ease-out forwards;
+  }
+
+  .btn-skip-intro {
+    position: absolute;
+    bottom: 28px;
+    right: 20px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* =========================================================
+     3. PANTALLA PRINCIPAL (#appShell)
+     ========================================================= */
+  #appShell {
+    display: none;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    padding: 14px 16px 132px;
+    position: relative;
+    z-index: 10;
+  }
+
+  #appShell.active {
+    display: block;
+    animation: fadeSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .aurora-glow { display: none; }
+  body.tier-plus .aurora-glow,
+  body.tier-vip .aurora-glow {
+    display: block;
+    position: fixed;
+    top: -10%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 360px;
+    height: 360px;
+    background: radial-gradient(circle, rgba(var(--accent-rgb), 0.32) 0%, transparent 70%);
+    filter: blur(28px);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .top-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .brand-mark { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 13.5px; }
+  .btn-reset-intro {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #fff;
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Banner de Instalación como App (PWA) */
+  .pwa-install-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.24), rgba(255,255,255,0.06));
+    border: 1px solid rgba(var(--accent-rgb), 0.45);
+  }
+  .pwa-install-banner.hidden { display: none; }
+
+  /* Hubs Disney+ / Barra X-Ray Prime */
+  .disney-hubs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .hub-chip {
+    background: linear-gradient(180deg, #132a5e, #091533);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 9px;
+    padding: 7px 2px;
+    text-align: center;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    color: #e0f2fe;
+  }
+
+  .hero-card {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #12121a;
+    border: 1px solid rgba(255,255,255,0.14);
+    margin-bottom: 14px;
+    box-shadow: 0 20px 44px rgba(0,0,0,0.65);
+  }
+  body.tier-vip .hero-card {
+    border: 1.5px solid rgba(250, 204, 21, 0.65);
+    box-shadow: 0 20px 50px rgba(var(--accent-rgb), 0.38);
+  }
+
+  .hero-media-box {
+    width: 100%;
+    height: clamp(235px, 56vw, 350px);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    animation: kenBurns 16s ease-in-out infinite alternate;
+  }
+  .slider-arrow {
+    position: absolute;
+    top: 42%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.62);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    z-index: 4;
+  }
+  .slider-arrow.prev { left: 10px; }
+  .slider-arrow.next { right: 10px; }
+  .slider-dots {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 5px;
+    z-index: 4;
+  }
+  .slider-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.35);
+    border: none;
+    cursor: pointer;
+  }
+  .slider-dot.active {
+    width: 18px;
+    border-radius: 999px;
+    background: #fde047;
+  }
+
+  .hero-gradient {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, #08080b 8%, rgba(8,8,11,0.4) 55%, transparent 100%);
+    pointer-events: none;
+  }
+
+  .hero-overlay-content {
+    position: relative;
+    margin-top: -78px;
+    padding: 0 16px 18px;
+    z-index: 3;
+  }
+  .series-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.7px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 5px;
+  }
+  .main-title {
+    font-size: clamp(22px, 6.5vw, 28px);
+    font-weight: 900;
+    line-height: 1.12;
+    margin-bottom: 8px;
+  }
+  .plat-max .main-title { font-family: Georgia, "Times New Roman", serif; }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 13px;
+  }
+  .match-pill { color: #4ade80; font-weight: 800; }
+  .hd-box {
+    border: 1px solid rgba(255,255,255,0.35);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .cta-stack { display: flex; flex-direction: column; gap: 9px; }
+  .cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+
+  .btn-stream {
+    width: 100%;
+    padding: 13px 14px;
+    border-radius: 10px;
+    border: none;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+  }
+  .btn-primary-stream { background: #ffffff; color: #09090b; }
+  .plat-disney .btn-primary-stream { background: linear-gradient(135deg, #0063e5, #1e90ff); color: #fff; border-radius: 999px; }
+  .plat-max .btn-primary-stream { background: linear-gradient(135deg, #6b21a8, #9333ea); color: #fff; border-radius: 999px; }
+  .plat-prime .btn-primary-stream { background: #00a8e1; color: #03151f; }
+
+  .btn-secondary-stream {
+    background: rgba(255,255,255,0.14);
+    color: #ffffff;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+  .plat-disney .btn-secondary-stream,
+  .plat-max .btn-secondary-stream { border-radius: 999px; }
+
+  body.tier-plus .btn-primary-stream::after,
+  body.tier-vip .btn-primary-stream::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 70%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+    animation: shimmerSweep 3.2s infinite;
+  }
+
+  /* Animaciones individuales por botón */
+  .anim-play-pop { transform: scale(0.92) !important; box-shadow: 0 0 28px rgba(var(--accent-rgb), 0.85) !important; }
+  .anim-letter-spin { transform: scale(0.94) rotate(-2deg) !important; box-shadow: 0 0 24px rgba(244, 63, 94, 0.75) !important; }
+  .anim-list-bounce { transform: scale(1.05) !important; box-shadow: 0 0 22px rgba(74, 222, 128, 0.65) !important; }
+  .anim-love-spin { transform: scale(1.08) rotate(3deg) !important; box-shadow: 0 0 24px rgba(236, 72, 153, 0.75) !important; }
+  .anim-vip-portal { transform: scale(0.95) !important; box-shadow: 0 0 30px rgba(250, 204, 21, 0.85) !important; }
+  .anim-generic-pop { transform: scale(0.94) !important; box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.65) !important; }
+
+  .glass-panel {
+    background: rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 15px;
+    margin-bottom: 14px;
+  }
+  .panel-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .dedication-text {
+    font-size: 14px;
+    line-height: 1.65;
+    color: rgba(255,255,255,0.92);
+    white-space: pre-line;
+  }
+
+  .counter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+  .counter-cell {
+    background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+  .counter-num { font-size: 17px; font-weight: 900; color: #fff; }
+  .counter-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+
+  .music-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(var(--accent-rgb), 0.14);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
+    border-radius: 14px;
+    padding: 11px 13px;
+    margin-bottom: 14px;
+  }
+  .eq-bars { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
+  .eq-bars span { width: 3px; height: 6px; background: var(--accent); border-radius: 2px; }
+  .eq-bars.playing span { animation: eqBounce 0.7s infinite ease-in-out alternate; }
+  .eq-bars.playing span:nth-child(2) { animation-delay: 0.18s; }
+  .eq-bars.playing span:nth-child(3) { animation-delay: 0.35s; }
+  .eq-bars.playing span:nth-child(4) { animation-delay: 0.12s; }
+
+  .flip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .flip-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 10px 8px;
+    min-height: 84px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    font-size: 11.5px;
+    transition: transform 0.25s ease, background 0.25s ease;
+  }
+  .flip-card.flipped {
+    background: rgba(var(--accent-rgb), 0.22);
+    border-color: var(--accent);
+  }
+
+  .roulette-box { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #rouletteCanvas {
+    width: 196px;
+    height: 196px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.25);
+    transition: transform 2.4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+  }
+  .roulette-result {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fde047;
+    text-align: center;
+    min-height: 20px;
+  }
+
+  .ep-list { display: flex; flex-direction: column; gap: 10px; }
+  .ep-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 14px;
+    padding: 10px;
+    cursor: pointer;
+  }
+  .ep-thumb {
+    width: 86px;
+    height: 62px;
+    border-radius: 10px;
+    object-fit: cover;
+    object-position: center 22%;
+    flex-shrink: 0;
+  }
+  .ep-info h4 { font-size: 13.5px; font-weight: 800; margin-bottom: 3px; }
+  .ep-info p { font-size: 12px; color: var(--muted); line-height: 1.35; }
+
+  /* Créditos finales en pantalla (solo Plus y VIP) */
+  .credits-box {
+    border-radius: 18px;
+    padding: 18px 16px;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .credits-netflix { background: linear-gradient(180deg, #1f0407, #09090b); border: 1px solid rgba(229,9,20,0.45); }
+  .credits-disney { background: linear-gradient(180deg, #0b1f4d, #040b1f); border: 1px solid rgba(56,189,248,0.45); }
+  .credits-max { background: linear-gradient(180deg, #240b44, #090512); border: 1px solid rgba(192,132,252,0.45); font-family: Georgia, serif; }
+  .credits-prime { background: linear-gradient(180deg, #07293d, #04111a); border: 1px solid rgba(0,168,225,0.45); }
+
+  /* Barra inferior 2x3 */
+  .bottom-dock {
+    position: fixed;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    width: calc(100% - 20px);
+    max-width: 440px;
+    background: rgba(14, 14, 20, 0.95);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 18px;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    z-index: 60;
+  }
+  .dock-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #fff;
+    padding: 8px 7px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dock-btn.accent {
+    background: rgba(var(--accent-rgb), 0.26);
+    border-color: rgba(var(--accent-rgb), 0.55);
+  }
+
+  /* Modales y Reproductor VIP de Película */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.88);
+    backdrop-filter: blur(8px);
+    z-index: 80;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%;
+    max-width: 430px;
+    max-height: 86dvh;
+    overflow-y: auto;
+    background: #14141d;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 20px;
+    padding: 18px;
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .modal-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .letter-paper {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
+    padding: 15px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #f8fafc;
+    white-space: pre-line;
+    margin-bottom: 14px;
+  }
+
+  #vipCinemaModal {
+    position: fixed;
+    inset: 0;
+    background: #020205;
+    z-index: 90;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 18px 16px 26px;
+  }
+  #vipCinemaModal.open { display: flex; }
+  .cinema-stage {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    max-height: 64dvh;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.2);
+    margin: 12px 0;
+  }
+  .cinema-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    animation: kenBurns 8s ease-in-out infinite alternate;
+  }
+  .cinema-caption {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 18px 14px 14px;
+    background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+  }
+  .cinema-progress {
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .cinema-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.2s linear;
+  }
+
+  .field-group { margin-bottom: 12px; }
+  .field-group label {
+    display: block; font-size: 11px; font-weight: 700; color: var(--muted);
+    margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  .field-input, .field-select, .field-textarea {
+    width: 100%; background: #0b0b10; border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 10px; padding: 10px 12px; color: #fff; font-size: 13.5px; font-family: inherit;
+  }
+  .field-textarea { min-height: 80px; resize: vertical; }
+  .creator-section-title {
+    font-size: 12px; font-weight: 900; color: var(--accent); text-transform: uppercase;
+    letter-spacing: 1.2px; margin: 16px 0 8px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  .order-pill {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-size: 12px;
+  }
+
+  .floating-heart {
+    position: fixed; pointer-events: none; z-index: 96; font-size: 20px;
+    animation: heartRise 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .confetti-piece {
+    position: fixed; width: 8px; height: 13px; border-radius: 2px;
+    pointer-events: none; z-index: 95;
+    animation: confettiDrop 1.7s ease-out forwards;
+  }
+
+  @keyframes pulseRing {
+    0% { box-shadow: 0 0 0 0 rgba(229,9,20,0.55); }
+    70% { box-shadow: 0 0 0 18px rgba(229,9,20,0); }
+    100% { box-shadow: 0 0 0 0 rgba(229,9,20,0); }
+  }
+  @keyframes maxDotPulse {
+    0%, 100% { transform: scale(0.8); opacity: 0.45; }
+    50% { transform: scale(1.25); opacity: 1; }
+  }
+  @keyframes tudumZoom {
+    0% { transform: scale(0.5); opacity: 0; }
+    40% { transform: scale(1.1); opacity: 1; }
+    100% { transform: scale(1.65); opacity: 0.9; }
+  }
+  @keyframes specGrow {
+    0% { transform: scaleY(0.2); }
+    50% { transform: scaleY(1.3); }
+    100% { transform: scaleY(0.8); }
+  }
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes kenBurns {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
+  }
+  @keyframes shimmerSweep {
+    0% { left: -120%; }
+    45%, 100% { left: 150%; }
+  }
+  @keyframes eqBounce {
+    from { height: 4px; }
+    to { height: 18px; }
+  }
+  @keyframes heartRise {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6) rotate(0deg); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -135px) scale(1.35) rotate(var(--rot, 18deg)); }
+  }
+  @keyframes confettiDrop {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+    100% { opacity: 0; transform: translate(var(--cx, 20px), 170px) rotate(360deg); }
+  }
+</style>
+</head>
+<body class="plat-netflix tier-vip">
+
+  <canvas id="ambientCanvas"></canvas>
+  <div class="aurora-glow"></div>
+
+  <section id="startScreen" class="plat-netflix"></section>
+  <div id="platformIntroOverlay"></div>
+  <main id="appShell"></main>
+
+  <nav id="bottomDock" class="bottom-dock">
+    <button type="button" class="dock-btn" id="dockTierBtn" onclick="cycleTier(event)">💎 Nivel: VIP</button>
+    <button type="button" class="dock-btn" id="dockParticlesBtn" onclick="toggleParticles(event)">✨ Partículas: ON</button>
+    <button type="button" class="dock-btn" id="dockBtnHeartsBtn" onclick="toggleButtonHearts(event)">💕 Corazones Botón: ON</button>
+    <button type="button" class="dock-btn" id="dockPreviewBtn" onclick="toggleClientPreview(event)">👁️ Vista Cliente</button>
+    <button type="button" class="dock-btn accent" style="grid-column: span 2;" id="dockCreatorBtn" onclick="openPinOrCreator(event)">🔒 Modo Creador · Exportar App / HTML</button>
+  </nav>
+
+  <!-- MODAL INSTRUCCIONES INSTALAR COMO APP (PWA) -->
+  <div id="pwaInstallModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('pwaInstallModal')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="series-tag" style="margin:0;">📲 INSTALAR COMO APP EN TU TELÉFONO</span>
+        <button type="button" class="modal-close" onclick="closeModal('pwaInstallModal')">✕</button>
+      </div>
+      <p style="font-size:13.5px; line-height:1.55; color:var(--muted); margin-bottom:12px;">
+        Esta dedicatoria está lista como <strong>App Instalable (PWA)</strong> para abrir a pantalla completa con su propio ícono:
+      </p>
+      <div class="letter-paper" style="font-size:13px;">
+        <strong>En Android (Chrome):</strong><br>
+        1. Toca los tres puntos <strong>⋮</strong> arriba a la derecha.<br>
+        2. Elige <strong>"Agregar a la pantalla principal"</strong> o <strong>"Instalar aplicación"</strong>.<br><br>
+        <strong>En iPhone (Safari):</strong><br>
+        1. Toca el botón <strong>Compartir ⬆️</strong> abajo.<br>
+        2. Elige <strong>"Agregar a inicio"</strong>.
+      </div>
+      <button type="button" class="btn-stream btn-primary-stream" onclick="closeModal('pwaInstallModal')">Entendido</button>
+    </div>
+  </div>
+
+  <!-- REPRODUCTOR DE FOTOS TIPO PELÍCULA (EXCLUSIVO PLAN VIP AL DAR REPRODUCIR) -->
+  <div id="vipCinemaModal">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+      <span class="series-tag" id="cinemaPlatBanner" style="margin:0;">ESTRENO VIP</span>
+      <button type="button" class="modal-close" onclick="closeVipCinema(event)">✕</button>
+    </div>
+    <div class="cinema-stage">
+      <img id="cinemaImg" class="cinema-img" src="" alt="Escena VIP" />
+      <div class="cinema-caption">
+        <div style="font-size:11px; color:var(--accent); font-weight:800; margin-bottom:3px;" id="cinemaSceneLabel">ESCENA 1</div>
+        <div style="font-size:15px; font-weight:800;" id="cinemaSceneCaption"></div>
+      </div>
+    </div>
+    <div>
+      <div class="cinema-progress">
+        <div class="cinema-progress-fill" id="cinemaProgressBar"></div>
+      </div>
+      <div class="cta-row">
+        <button type="button" class="btn-stream btn-secondary-stream" onclick="stepCinemaSlide(-1, event)">‹ Anterior</button>
+        <button type="button" class="btn-stream btn-primary-stream" onclick="stepCinemaSlide(1, event)">Siguiente ›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CARTA SECRETA -->
+  <div id="secretModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('secretModal')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="series-tag" style="margin:0;">CARTA SECRETA DESBLOQUEADA</span>
+        <button type="button" class="modal-close" onclick="closeModal('secretModal')">✕</button>
+      </div>
+      <h3 style="font-size:20px; margin-bottom:10px;" id="secretModalTitle">Para ti</h3>
+      <div class="letter-paper" id="secretModalBody"></div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px; text-align:right;" id="secretModalSign"></p>
+      <div class="cta-row">
+        <button type="button" class="btn-stream btn-secondary-stream" onclick="closeModal('secretModal')">Cerrar</button>
+        <button type="button" class="btn-stream btn-primary-stream" onclick="saveInHeart(event)">Guardar recuerdo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETALLE DE EPISODIO -->
+  <div id="episodeModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('episodeModal')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="series-tag" style="margin:0;" id="epModalTag">RECUERDO ESPECIAL</span>
+        <button type="button" class="modal-close" onclick="closeModal('episodeModal')">✕</button>
+      </div>
+      <img id="epModalImg" src="" alt="Recuerdo" style="width:100%; height:190px; object-fit:cover; object-position:center 22%; border-radius:12px; margin-bottom:12px;" />
+      <h3 id="epModalTitle" style="font-size:19px; margin-bottom:8px;"></h3>
+      <p id="epModalDesc" style="font-size:13.5px; line-height:1.6; color:var(--muted); margin-bottom:14px;"></p>
+      <button type="button" class="btn-stream btn-primary-stream" onclick="closeModal('episodeModal')">Volver a la historia</button>
+    </div>
+  </div>
+
+  <!-- MODAL PIN CREADOR -->
+  <div id="pinModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('pinModal')">
+    <div class="modal-card" style="max-width:340px; text-align:center;">
+      <div class="modal-header">
+        <span class="series-tag" style="margin:0;">ACCESO CREADOR</span>
+        <button type="button" class="modal-close" onclick="closeModal('pinModal')">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">Ingresa tu PIN de creador (por defecto: <strong>2026</strong>)</p>
+      <input type="password" id="pinInput" inputmode="numeric" maxlength="8" class="field-input" placeholder="••••" style="text-align:center; font-size:20px; letter-spacing:6px; margin-bottom:12px;" />
+      <button type="button" class="btn-stream btn-primary-stream" onclick="verifyPin()">Desbloquear Editor</button>
+    </div>
+  </div>
+
+  <!-- MODAL MODO CREADOR Y EXPORTACIÓN -->
+  <div id="creatorModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('creatorModal')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="series-tag" style="margin:0;">PANEL CREADOR · APP PWA & MULTI-CLIENTE</span>
+        <button type="button" class="modal-close" onclick="closeModal('creatorModal')">✕</button>
+      </div>
+
+      <div class="creator-section-title">1. Plataforma, Plan y Efectos</div>
+      <div class="cta-row">
+        <div class="field-group">
+          <label>Plataforma</label>
+          <select id="cfgPlatform" class="field-select" onchange="syncFromCreator()">
+            <option value="netflix">Netflix</option>
+            <option value="disney">Disney+</option>
+            <option value="max">Max / HBO</option>
+            <option value="prime">Prime Video</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Plan Comercial</label>
+          <select id="cfgTier" class="field-select" onchange="syncFromCreator()">
+            <option value="basic">Básico (2 Cap.)</option>
+            <option value="plus">Plus (4 Cap. + Créditos)</option>
+            <option value="vip">VIP (6 Cap. + Cine + Slider)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <div class="field-group">
+          <label>Partículas Fondo</label>
+          <select id="cfgParticleStyle" class="field-select" onchange="syncFromCreator()">
+            <option value="hearts">Corazones</option>
+            <option value="petals">Pétalos</option>
+            <option value="stars">Estrellas</option>
+            <option value="sparkles">Destellos</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Corazones al tocar botones</label>
+          <select id="cfgButtonHearts" class="field-select" onchange="syncFromCreator()">
+            <option value="on">Activados (ON)</option>
+            <option value="off">Desactivados (OFF)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="creator-section-title">2. Datos del Pedido y Dedicatoria</div>
+      <div class="field-group">
+        <label>Nombre del Pedido / Cliente</label>
+        <input type="text" id="cfgClientName" class="field-input" oninput="syncFromCreator()" />
+      </div>
+      <div class="cta-row">
+        <div class="field-group">
+          <label>Nombres en pantalla</label>
+          <input type="text" id="cfgCoupleNames" class="field-input" oninput="syncFromCreator()" />
+        </div>
+        <div class="field-group">
+          <label>Fecha Especial</label>
+          <input type="date" id="cfgSpecialDate" class="field-input" onchange="syncFromCreator()" />
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Título de la Historia</label>
+        <input type="text" id="cfgTitle" class="field-input" oninput="syncFromCreator()" />
+      </div>
+      <div class="field-group">
+        <label>Dedicatoria Principal</label>
+        <textarea id="cfgDedication" class="field-textarea" oninput="syncFromCreator()"></textarea>
+      </div>
+      <div class="field-group">
+        <label>Carta Secreta Desbloqueable</label>
+        <textarea id="cfgSecretLetter" class="field-textarea" oninput="syncFromCreator()"></textarea>
+      </div>
+      <div class="cta-row">
+        <div class="field-group">
+          <label>Firma</label>
+          <input type="text" id="cfgSignature" class="field-input" oninput="syncFromCreator()" />
+        </div>
+        <div class="field-group">
+          <label>Canción</label>
+          <input type="text" id="cfgSongTitle" class="field-input" oninput="syncFromCreator()" />
+        </div>
+      </div>
+
+      <div class="creator-section-title">3. Fotos (Portada y Slider VIP)</div>
+      <div class="field-group">
+        <label>Foto de Portada</label>
+        <input type="file" accept="image/*" class="field-input" onchange="handleImageUpload(event, 'poster')" />
+      </div>
+      <div class="field-group">
+        <label>Agregar Foto Extra al Slider VIP</label>
+        <input type="file" accept="image/*" class="field-input" onchange="handleImageUpload(event, 'slider')" />
+      </div>
+
+      <div class="creator-section-title">4. Pedidos Guardados en este Teléfono</div>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button type="button" class="dock-btn accent" style="flex:1;" onclick="saveClientOrder()">💾 Guardar Pedido</button>
+        <button type="button" class="dock-btn" onclick="resetDefaultState()">↺ Nuevo</button>
+      </div>
+      <div id="savedOrdersList"></div>
+
+      <div class="creator-section-title">5. Exportar App Instalable (PWA) y QR</div>
+      <div class="cta-row" style="margin-bottom:8px;">
+        <button type="button" class="btn-stream btn-primary-stream" onclick="downloadCleanHtml('index.html')">⬇ index.html</button>
+        <button type="button" class="btn-stream btn-secondary-stream" onclick="downloadCleanHtml('client')">⬇ cliente.html</button>
+      </div>
+      <button type="button" class="dock-btn" style="width:100%; margin-bottom:10px;" onclick="showCleanHtmlBox()">📋 Ver / Copiar Código App Limpio</button>
+      <textarea id="exportCodeBox" class="field-textarea" style="display:none; font-family:monospace; font-size:11px; min-height:110px; margin-bottom:10px;" readonly></textarea>
+
+      <div class="field-group">
+        <label>Enlace de GitHub Pages para QR</label>
+        <div style="display:flex; gap:8px;">
+          <input type="url" id="cfgQrUrl" class="field-input" placeholder="https://alexgamesdsk.github.io/estrenos/cliente.html" />
+          <button type="button" class="dock-btn accent" onclick="generateQrCanvas()">Generar QR</button>
+        </div>
+      </div>
+      <div id="qrPreviewWrap" style="display:none; text-align:center; margin-top:10px;">
+        <canvas id="qrCanvas" width="240" height="280" style="border-radius:14px; max-width:100%;"></canvas>
+        <button type="button" class="dock-btn accent" style="width:100%; margin-top:8px;" onclick="downloadQrPng()">⬇ Descargar Tarjeta QR (PNG)</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const SVG_DEFAULT_1 = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3b0712"/><stop offset="50%" stop-color="#7f1d1d"/><stop offset="100%" stop-color="#111827"/></linearGradient></defs><rect width="800" height="600" fill="url(#g1)"/><text x="400" y="280" font-family="sans-serif" font-size="68" fill="#fda4af" text-anchor="middle">♥</text><text x="400" y="365" font-family="sans-serif" font-size="26" font-weight="bold" fill="#ffffff" text-anchor="middle">NUESTRO CAPÍTULO ESPECIAL</text></svg>');
+  const SVG_DEFAULT_2 = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><rect width="600" height="400" fill="url(#g2)"/><text x="300" y="210" font-family="sans-serif" font-size="40" fill="#93c5fd" text-anchor="middle">★ PRIMER ENCUENTRO</text></svg>');
+  const SVG_DEFAULT_3 = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2e1065"/><stop offset="100%" stop-color="#6b21a8"/></linearGradient></defs><rect width="600" height="400" fill="url(#g3)"/><text x="300" y="210" font-family="sans-serif" font-size="40" fill="#e9d5ff" text-anchor="middle">✦ RISAS INOLVIDABLES</text></svg>');
+
+  const ALL_EPISODES = [
+    { title: 'Episodio 1 · Donde todo comenzó', desc: 'Esa primera charla que se convirtió en nuestro recuerdo favorito.', img: SVG_DEFAULT_2 },
+    { title: 'Episodio 2 · Días que valieron oro', desc: 'Las risas espontáneas y cada detalle que iluminó nuestros días.', img: SVG_DEFAULT_3 },
+    { title: 'Episodio 3 · Noches de película', desc: 'Charlas largas, cafés compartidos y planes que nos hicieron sonreír.', img: SVG_DEFAULT_2 },
+    { title: 'Episodio 4 · Pequeñas grandes victorias', desc: 'Apoyarnos en cada paso y celebrar lo bueno que construimos.', img: SVG_DEFAULT_3 },
+    { title: 'Episodio 5 · Recuerdo de colección', desc: 'Un instante guardado en alta definición dentro de nuestra historia.', img: SVG_DEFAULT_2 },
+    { title: 'Episodio 6 · Siempre en cartelera', desc: 'Lo vivido permanece intacto como una escena inolvidable.', img: SVG_DEFAULT_3 }
+  ];
+
+  const DEFAULT_STATE = {
+    platform: 'netflix',
+    tier: 'vip',
+    particleStyle: 'hearts',
+    buttonHeartsEnabled: true,
+    melody: 'piano',
+    clientName: 'Cliente Demo',
+    coupleNames: 'Tú & Yo',
+    specialDate: '2024-02-14',
+    title: 'NUESTRA HISTORIA',
+    dedication: 'Hay historias que dejan una huella tan bonita que ni el tiempo ni la distancia pueden borrar. Gracias por cada risa compartida, por los momentos sinceros y por todo lo que construimos juntos.',
+    secretLetter: 'Guardo con enorme gratitud cada instante compartido. Fuiste una etapa inolvidable y siempre tendrás un lugar especial en mis mejores recuerdos.',
+    signature: 'Con cariño sincero, siempre.',
+    songTitle: 'Melodía de Nuestro Recuerdo',
+    posterImg: SVG_DEFAULT_1,
+    vipExtraSlides: [SVG_DEFAULT_2, SVG_DEFAULT_3],
+    loveScore: 96,
+    pin: '2026'
+  };
+
+  const PLATFORM_ROULETTE = {
+    netflix: ['Maratón de recuerdos', 'Escena extra desbloqueada', 'Vale por una noche de cine', 'Final de temporada especial', 'Créditos con dedicatoria', 'Boleto de función doble'],
+    disney:  ['Deseo bajo la estrella', 'Reino de risas infinitas', 'Magia de estreno exclusivo', 'Capítulo musical especial', 'Poción de buena suerte', 'Aventura en las nubes'],
+    max:     ['Gala de medianoche', 'Edición director cut', 'Función privada VIP', 'Obra maestra del recuerdo', 'Pase de alfombra violeta', 'Clásico inolvidable'],
+    prime:   ['Estreno en 4K HDR', 'Bonus X-Ray de recuerdos', 'Acceso anticipado especial', 'Vale por un detalle sorpresa', 'Maratón sin pausas', 'Escena detrás de cámaras']
+  };
+
+  let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  let hasStarted = false;
+  let particlesEnabled = true;
+  let clientPreviewMode = false;
+  let creatorUnlocked = false;
+  let audioCtx = null;
+  let isPlayingAudio = false;
+  let melodyTimer = null;
+  let introTimer = null;
+  let heroSlideIndex = 0;
+  let cinemaIndex = 0;
+  let cinemaTimer = null;
+  let cinemaProgress = 0;
+  let rouletteAngle = 0;
+  let deferredInstallPrompt = null;
+
+  const ACCENT_MAP = {
+    netflix: { hex: '#e50914', rgb: '229, 9, 20', letter: 'N' },
+    disney:  { hex: '#1e90ff', rgb: '30, 144, 255', letter: 'D+' },
+    max:     { hex: '#a855f7', rgb: '168, 85, 247', letter: 'M' },
+    prime:   { hex: '#00a8e1', rgb: '0, 168, 225', letter: 'P' }
+  };
+
+  /* =========================================================
+     CONFIGURACIÓN PWA (APP INSTALABLE CON ÍCONO DINÁMICO)
+     ========================================================= */
+  function setupPwaManifest() {
+    try {
+      const ac = ACCENT_MAP[state.platform] || ACCENT_MAP.netflix;
+      const metaTheme = document.getElementById('metaThemeColor');
+      if (metaTheme) metaTheme.setAttribute('content', ac.hex);
+
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#09090d"/><circle cx="256" cy="256" r="200" fill="${ac.hex}" opacity="0.22"/><text x="256" y="305" font-family="sans-serif" font-size="190" font-weight="900" fill="${ac.hex}" text-anchor="middle">${ac.letter}</text></svg>`;
+      const iconDataUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
+
+      const appleIcon = document.getElementById('appleTouchIcon');
+      if (appleIcon) appleIcon.setAttribute('href', iconDataUrl);
+
+      const manifestObj = {
+        name: `${state.title} · ${state.coupleNames}`,
+        short_name: state.title.slice(0, 14) || 'Estreno',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#08080b',
+        theme_color: ac.hex,
+        icons: [
+          { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml' },
+          { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml' }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      const link = document.getElementById('pwaManifestLink');
+      if (link) link.setAttribute('href', manifestUrl);
+    } catch (e) {}
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+
+  function triggerInstallApp(event) {
+    if (event) triggerButtonFX(event, 'vip');
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; });
+    } else {
+      document.getElementById('pwaInstallModal').classList.add('open');
+    }
+  }
+
+  function applyThemeClasses() {
+    document.body.className = `plat-${state.platform} tier-${state.tier}`;
+    const ac = ACCENT_MAP[state.platform] || ACCENT_MAP.netflix;
+    document.documentElement.style.setProperty('--accent', ac.hex);
+    document.documentElement.style.setProperty('--accent-rgb', ac.rgb);
+
+    const tierNames = { basic: 'Básico', plus: 'Plus', vip: 'VIP' };
+    const dockTier = document.getElementById('dockTierBtn');
+    if (dockTier) dockTier.textContent = `💎 Nivel: ${tierNames[state.tier] || 'VIP'}`;
+    const dockBtnHearts = document.getElementById('dockBtnHeartsBtn');
+    if (dockBtnHearts) dockBtnHearts.textContent = `💕 Corazones Botón: ${state.buttonHeartsEnabled ? 'ON' : 'OFF'}`;
+    setupPwaManifest();
+  }
+
+  function getVisibleEpisodes() {
+    const count = state.tier === 'basic' ? 2 : (state.tier === 'plus' ? 4 : 6);
+    return ALL_EPISODES.slice(0, count);
+  }
+
+  function getVipSlides() {
+    const list = [state.posterImg, ...(state.vipExtraSlides || [])].filter(Boolean);
+    return list.length ? list : [SVG_DEFAULT_1];
+  }
+
+  /* =========================================================
+     1. PANTALLA DE INICIO POR PLATAFORMA Y PLAN
+     ========================================================= */
+  function renderStartScreen() {
+    const ss = document.getElementById('startScreen');
+    if (!ss) return;
+    ss.className = `plat-${state.platform}` + (hasStarted ? ' hidden' : '');
+    const tierBadge = state.tier === 'vip' ? 'PASE VIP · ESTRENO' : (state.tier === 'plus' ? 'EDICIÓN PLUS' : 'PLAN BÁSICO');
+    const vipPassHtml = state.tier === 'vip' ? `<div class="vip-pass-tag">★ PASE DE GALA VIP · ${escapeHtml(state.coupleNames)}</div>` : '';
+
+    if (state.platform === 'netflix') {
+      ss.innerHTML = `
+        <div class="start-inner">
+          <span class="start-badge">N · ${tierBadge}</span>
+          ${vipPassHtml}
+          <div class="nf-avatar">N</div>
+          <p style="font-size:14px; font-weight:700;">¿Quién está viendo? · ${escapeHtml(state.coupleNames)}</p>
+          <button type="button" class="nf-play-circle" onclick="enterExperience(event, 'play')">▶</button>
+          <h1 class="start-title">TOCAR PARA COMENZAR</h1>
+          <p class="start-sub">Una producción original preparada para este recuerdo</p>
+        </div>
+      `;
+    } else if (state.platform === 'disney') {
+      ss.innerHTML = `
+        <div class="start-inner">
+          <span class="start-badge">✦ ${tierBadge}</span>
+          ${vipPassHtml}
+          <div class="ds-arc-wrap">
+            <svg class="ds-arc-svg" viewBox="0 0 220 90" fill="none">
+              <path d="M15 72 Q110 -12 205 68" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="205" cy="68" r="4" fill="#fde047"/>
+            </svg>
+            <div class="ds-logo-txt">Disney+</div>
+          </div>
+          <h1 class="start-title">MAGIA ORIGINAL</h1>
+          <p class="start-sub">Para ${escapeHtml(state.coupleNames)}</p>
+          <button type="button" class="ds-pill-btn" onclick="enterExperience(event, 'play')">COMENZAR LA MAGIA</button>
+        </div>
+      `;
+    } else if (state.platform === 'max') {
+      ss.innerHTML = `
+        <div class="start-inner">
+          <div class="max-gala-frame">
+            <span class="start-badge">${tierBadge}</span>
+            ${vipPassHtml}
+            <div style="font-size:32px; font-weight:900; letter-spacing:2px;">max</div>
+            <div class="max-dots"><span></span><span></span><span></span></div>
+            <h1 class="start-title" style="font-family:Georgia,serif;">${escapeHtml(state.title)}</h1>
+            <button type="button" class="max-ring-btn" onclick="enterExperience(event, 'play')">INICIAR FUNCIÓN</button>
+          </div>
+        </div>
+      `;
+    } else {
+      ss.innerHTML = `
+        <div class="start-inner">
+          <span class="start-badge">✓ SE INCLUYE CON PRIME · ${tierBadge}</span>
+          ${vipPassHtml}
+          <div class="pm-word">prime video</div>
+          <svg width="140" height="22" viewBox="0 0 150 26" fill="none">
+            <path d="M12 6 Q75 26 136 8" stroke="#00a8e1" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <h1 class="start-title">ACCESO ANTICIPADO</h1>
+          <button type="button" class="pm-cta-btn" onclick="enterExperience(event, 'play')">VER AHORA · COMENZAR</button>
+        </div>
+      `;
+    }
+  }
+
+  function enterExperience(event, kind = 'play') {
+    triggerButtonFX(event, kind);
+    document.getElementById('startScreen').classList.add('hidden');
+    playPlatformIntro(() => {
+      if (state.tier === 'vip') {
+        spawnConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.4);
+      }
+      hasStarted = true;
+      heroSlideIndex = 0;
+      const shell = document.getElementById('appShell');
+      shell.classList.add('active');
+      renderAppShell();
+      startMelody();
+    });
+  }
+
+  function playPlatformIntro(onDone) {
+    const overlay = document.getElementById('platformIntroOverlay');
+    if (!overlay) { onDone(); return; }
+    overlay.classList.add('open');
+
+    if (state.platform === 'netflix') {
+      overlay.innerHTML = `
+        <div class="nf-tudum-n">N</div>
+        <div class="nf-spectrum">
+          <span style="background:#e50914;"></span>
+          <span style="background:#38bdf8;"></span>
+          <span style="background:#facc15;"></span>
+          <span style="background:#a855f7;"></span>
+          <span style="background:#e50914;"></span>
+        </div>
+        <button type="button" class="btn-skip-intro" onclick="finishIntroEarly()">Saltar intro ›</button>
+      `;
+    } else if (state.platform === 'disney') {
+      overlay.innerHTML = `
+        <div class="ds-logo-txt" style="font-size:42px;">Disney+</div>
+        <p style="color:#93c5fd; font-size:12px; letter-spacing:2px; margin-top:8px;">PRESENTA UN RECUERDO ORIGINAL</p>
+        <button type="button" class="btn-skip-intro" onclick="finishIntroEarly()">Saltar intro ›</button>
+      `;
+    } else if (state.platform === 'max') {
+      overlay.innerHTML = `
+        <div style="font-size:44px; font-weight:900; letter-spacing:3px;">max</div>
+        <div class="max-dots" style="margin:12px 0;"><span></span><span></span><span></span></div>
+        <p style="font-family:Georgia,serif; color:#e9d5ff; font-size:13px;">HBO ORIGINAL · FUNCIÓN ESPECIAL</p>
+        <button type="button" class="btn-skip-intro" onclick="finishIntroEarly()">Saltar intro ›</button>
+      `;
+    } else {
+      overlay.innerHTML = `
+        <div class="pm-word" style="font-size:36px;">prime video</div>
+        <svg width="170" height="26" viewBox="0 0 150 26" fill="none" style="margin-top:6px;">
+          <path d="M12 6 Q75 26 136 8" stroke="#00a8e1" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <p style="color:#7dd3fc; font-size:12px; letter-spacing:1.5px; margin-top:10px;">ORIGINAL · X-RAY ACTIVADO</p>
+        <button type="button" class="btn-skip-intro" onclick="finishIntroEarly()">Saltar intro ›</button>
+      `;
+    }
+
+    window._pendingIntroDone = () => {
+      overlay.classList.remove('open');
+      overlay.innerHTML = '';
+      onDone();
+    };
+    if (introTimer) clearTimeout(introTimer);
+    introTimer = setTimeout(() => {
+      if (window._pendingIntroDone) {
+        const fn = window._pendingIntroDone;
+        window._pendingIntroDone = null;
+        fn();
+      }
+    }, 1850);
+  }
+
+  function finishIntroEarly() {
+    if (introTimer) clearTimeout(introTimer);
+    if (window._pendingIntroDone) {
+      const fn = window._pendingIntroDone;
+      window._pendingIntroDone = null;
+      fn();
+    }
+  }
+
+  function backToStartScreen(event) {
+    if (event) triggerButtonFX(event, 'generic');
+    stopVipCinema();
+    hasStarted = false;
+    const shell = document.getElementById('appShell');
+    shell.classList.remove('active');
+    shell.innerHTML = '';
+    renderStartScreen();
+  }
+
+  /* =========================================================
+     2. RENDER PRINCIPAL ESCALADO POR PLAN Y PLATAFORMA
+     ========================================================= */
+  function renderAppShell() {
+    if (!hasStarted) return;
+    const shell = document.getElementById('appShell');
+    const brandHeaders = {
+      netflix: '<span style="color:#e50914; font-size:19px; font-weight:900;">N</span> <span style="background:#e50914; padding:2px 6px; border-radius:4px; font-size:10px;">TOP 10 HOY</span>',
+      disney: '<span style="color:#38bdf8; font-weight:900;">Disney+</span> <span style="font-size:11px;">ORIGINAL</span>',
+      max: '<span style="letter-spacing:2px; font-weight:900;">max</span> <span style="color:#c084fc; font-size:11px;">HBO ORIGINAL</span>',
+      prime: '<span style="color:#00a8e1; font-weight:900;">prime</span> <span style="font-size:11px;">Se incluye con Prime</span>'
+    };
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isVip = state.tier === 'vip';
+    const isPlusOrVip = state.tier === 'plus' || state.tier === 'vip';
+    const slides = getVipSlides();
+    if (heroSlideIndex >= slides.length) heroSlideIndex = 0;
+
+    const disneyHubsHtml = state.platform === 'disney' ? `
+      <div class="disney-hubs">
+        <div class="hub-chip">DISNEY</div>
+        <div class="hub-chip">PIXAR</div>
+        <div class="hub-chip">MARVEL</div>
+        <div class="hub-chip">STAR WARS</div>
+        <div class="hub-chip">NAT GEO</div>
+      </div>
+    ` : '';
+
+    const heroMediaHtml = isVip ? `
+      <div class="hero-media-box" id="vipHeroSlider" ontouchstart="handleSliderTouchStart(event)" ontouchend="handleSliderTouchEnd(event)">
+        <img class="hero-img" src="${slides[heroSlideIndex]}" alt="Portada VIP" />
+        <button type="button" class="slider-arrow prev" onclick="changeHeroSlide(-1, event)">‹</button>
+        <button type="button" class="slider-arrow next" onclick="changeHeroSlide(1, event)">›</button>
+        <div class="slider-dots">
+          ${slides.map((_, i) => `<button type="button" class="slider-dot ${i === heroSlideIndex ? 'active' : ''}" onclick="setHeroSlide(${i}, event)"></button>`).join('')}
+        </div>
+        <div class="hero-gradient"></div>
+      </div>
+    ` : `
+      <div class="hero-media-box">
+        <img class="hero-img" src="${state.posterImg}" alt="Portada" />
+        <div class="hero-gradient"></div>
+      </div>
+    `;
+
+    const primaryLabel = state.tier === 'vip'
+      ? '▶ Reproducir Película (Fotos)'
+      : (state.platform === 'disney' ? '▶ VER AHORA' : '▶ Reproducir');
+
+    const extraActionBtn = isPlusOrVip
+      ? `<button type="button" class="btn-stream btn-secondary-stream" onclick="handleLoveAction(event)">♥ Me encanta (${state.loveScore}%)</button>`
+      : `<button type="button" class="btn-stream btn-secondary-stream" onclick="handleFavoriteAction(event)">+ Mi lista</button>`;
+
+    const plusBlocksHtml = isPlusOrVip ? `
+      <section class="glass-panel">
+        <div class="panel-label">Razones y Promesas · Toca para girar</div>
+        <div class="flip-grid">
+          <div class="flip-card" onclick="toggleFlipCard(this, event)"><strong>Detalle 01</strong><span>Tocar</span></div>
+          <div class="flip-card" onclick="toggleFlipCard(this, event)"><strong>Detalle 02</strong><span>Tocar</span></div>
+          <div class="flip-card" onclick="toggleFlipCard(this, event)"><strong>Detalle 03</strong><span>Tocar</span></div>
+        </div>
+      </section>
+
+      <section class="glass-panel">
+        <div class="panel-label">Ruleta de la Plataforma (${state.platform.toUpperCase()})</div>
+        <div class="roulette-box">
+          <canvas id="rouletteCanvas" width="196" height="196"></canvas>
+          <div class="roulette-result" id="rouletteResult">Gira para descubrir tu sorpresa</div>
+          <button type="button" class="btn-stream btn-primary-stream" onclick="spinPlatformRoulette(event)">🎡 Girar Ruleta</button>
+        </div>
+      </section>
+    ` : '';
+
+    const creditsHtml = isPlusOrVip ? `
+      <section class="credits-box credits-${state.platform}">
+        <div class="panel-label">Créditos Finales · ${state.platform.toUpperCase()}</div>
+        <p style="font-size:16px; font-weight:900; margin-bottom:6px;">${escapeHtml(state.title)}</p>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:6px;">Protagonistas: <strong>${escapeHtml(state.coupleNames)}</strong></p>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Banda sonora: ${escapeHtml(state.songTitle)}</p>
+        <p style="font-size:11px; opacity:0.85;">Edición ${state.tier.toUpperCase()} · ${escapeHtml(state.signature)}</p>
+      </section>
+    ` : '';
+
+    const episodes = getVisibleEpisodes();
+    const episodesHtml = episodes.map((ep, idx) => `
+      <div class="ep-card" onclick="openEpisodeModal(${idx}, event)">
+        <img class="ep-thumb" src="${ep.img}" alt="${escapeHtml(ep.title)}" />
+        <div class="ep-info">
+          <h4>${escapeHtml(ep.title)}</h4>
+          <p>${escapeHtml(ep.desc)}</p>
+        </div>
+      </div>
+    `).join('');
+
+    shell.innerHTML = `
+      <header class="top-nav">
+        <div class="brand-mark">${brandHeaders[state.platform]}</div>
+        <button type="button" class="btn-reset-intro" onclick="backToStartScreen(event)">↺ Inicio</button>
+      </header>
+
+      <div class="pwa-install-banner ${isStandalone ? 'hidden' : ''}">
+        <div style="font-size:12px; line-height:1.3;">
+          <strong>📲 Guardar como App</strong>
+          <div style="font-size:10.5px; color:var(--muted);">Ábrela a pantalla completa con su ícono</div>
+        </div>
+        <button type="button" class="btn-reset-intro" style="background:var(--accent); border:none;" onclick="triggerInstallApp(event)">Instalar App</button>
+      </div>
+
+      ${disneyHubsHtml}
+
+      <section class="hero-card">
+        ${heroMediaHtml}
+        <div class="hero-overlay-content">
+          <span class="series-tag">${isVip ? '★ ESTRENO VIP · ' : ''}${escapeHtml(state.coupleNames)}</span>
+          <h1 class="main-title" id="heroMainTitle">${escapeHtml(state.title)}</h1>
+          <div class="meta-row">
+            <span class="match-pill">99% para ti</span>
+            <span>${episodes.length} Capítulos</span>
+            <span class="hd-box">${state.tier.toUpperCase()}</span>
+          </div>
+          <div class="cta-stack">
+            <button type="button" class="btn-stream btn-primary-stream" onclick="handlePrimaryPlay(event)">${primaryLabel}</button>
+            <div class="cta-row">
+              <button type="button" class="btn-stream btn-secondary-stream" onclick="openSecretModal(event)">Carta Secreta</button>
+              ${extraActionBtn}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="music-bar">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <div class="eq-bars ${isPlayingAudio ? 'playing' : ''}" id="eqBars">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div style="overflow:hidden;">
+            <div style="font-size:10px; color:var(--accent); font-weight:800;">BANDA SONORA</div>
+            <div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(state.songTitle)}</div>
+          </div>
+        </div>
+        <button type="button" class="btn-reset-intro" onclick="toggleAudio(event)">${isPlayingAudio ? 'Pausar' : 'Sonar'}</button>
+      </div>
+
+      <section class="glass-panel">
+        <div class="panel-label">Dedicatoria Oficial</div>
+        <p class="dedication-text">${escapeHtml(state.dedication)}</p>
+      </section>
+
+      <section class="glass-panel">
+        <div class="panel-label">Contador en Vivo</div>
+        <div class="counter-grid" id="liveCounterGrid"></div>
+      </section>
+
+      ${plusBlocksHtml}
+
+      <section class="glass-panel">
+        <div class="panel-label">Capítulos (${episodes.length} disponibles en plan ${state.tier.toUpperCase()})</div>
+        <div class="ep-list">${episodesHtml}</div>
+      </section>
+
+      ${creditsHtml}
+    `;
+
+    updateLiveCounter();
+    if (isPlusOrVip) drawPlatformRoulette();
+  }
+
+  /* =========================================================
+     3. REPRODUCTOR DE FOTOS TIPO PELÍCULA (SOLO VIP AL REPRODUCIR)
+     ========================================================= */
+  function handlePrimaryPlay(event) {
+    if (state.tier === 'vip') {
+      triggerButtonFX(event, 'vip');
+      openVipCinema();
+    } else {
+      triggerButtonFX(event, 'play');
+      openSecretModal();
+    }
+  }
+
+  function openVipCinema() {
+    cinemaIndex = 0;
+    cinemaProgress = 0;
+    document.getElementById('cinemaPlatBanner').textContent = `${state.platform.toUpperCase()} · REPRODUCTOR VIP`;
+    document.getElementById('vipCinemaModal').classList.add('open');
+    renderCinemaFrame();
+    startCinemaLoop();
+  }
+
+  function renderCinemaFrame() {
+    const slides = getVipSlides();
+    const img = document.getElementById('cinemaImg');
+    const lbl = document.getElementById('cinemaSceneLabel');
+    const cap = document.getElementById('cinemaSceneCaption');
+    if (!img) return;
+    img.src = slides[cinemaIndex % slides.length];
+    lbl.textContent = `ESCENA ${(cinemaIndex % slides.length) + 1} DE ${slides.length} · ${state.platform.toUpperCase()}`;
+    cap.textContent = `${state.title} — ${state.coupleNames}`;
+  }
+
+  function startCinemaLoop() {
+    stopCinemaTimer();
+    const bar = document.getElementById('cinemaProgressBar');
+    cinemaTimer = setInterval(() => {
+      cinemaProgress += 4;
+      if (bar) bar.style.width = Math.min(100, cinemaProgress) + '%';
+      if (cinemaProgress >= 100) {
+        cinemaProgress = 0;
+        const slides = getVipSlides();
+        cinemaIndex = (cinemaIndex + 1) % slides.length;
+        renderCinemaFrame();
+      }
+    }, 140);
+  }
+
+  function stopCinemaTimer() {
+    if (cinemaTimer) { clearInterval(cinemaTimer); cinemaTimer = null; }
+  }
+
+  function stepCinemaSlide(dir, event) {
+    triggerButtonFX(event, 'vip');
+    const slides = getVipSlides();
+    cinemaIndex = (cinemaIndex + dir + slides.length) % slides.length;
+    cinemaProgress = 0;
+    renderCinemaFrame();
+  }
+
+  function closeVipCinema(event) {
+    if (event) triggerButtonFX(event, 'generic');
+    stopCinemaTimer();
+    document.getElementById('vipCinemaModal').classList.remove('open');
+  }
+
+  function stopVipCinema() {
+    stopCinemaTimer();
+    const m = document.getElementById('vipCinemaModal');
+    if (m) m.classList.remove('open');
+  }
+
+  let touchStartX = 0;
+  function handleSliderTouchStart(e) {
+    if (e.touches && e.touches[0]) touchStartX = e.touches[0].clientX;
+  }
+  function handleSliderTouchEnd(e) {
+    if (!e.changedTouches || !e.changedTouches[0]) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 36) changeHeroSlide(dx < 0 ? 1 : -1);
+  }
+  function changeHeroSlide(dir, event) {
+    if (event) { event.stopPropagation(); triggerButtonFX(event, 'vip'); }
+    const slides = getVipSlides();
+    heroSlideIndex = (heroSlideIndex + dir + slides.length) % slides.length;
+    renderAppShell();
+  }
+  function setHeroSlide(idx, event) {
+    if (event) { event.stopPropagation(); triggerButtonFX(event, 'vip'); }
+    heroSlideIndex = idx;
+    renderAppShell();
+  }
+
+  function drawPlatformRoulette() {
+    const canvas = document.getElementById('rouletteCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const items = PLATFORM_ROULETTE[state.platform] || PLATFORM_ROULETTE.netflix;
+    const cx = 98, cy = 98, r = 92;
+    const slice = (Math.PI * 2) / items.length;
+    const palette = [ACCENT_MAP[state.platform].hex, '#1e293b', '#312e81', '#0f766e', '#9d174d', '#b45309'];
+
+    ctx.clearRect(0, 0, 196, 196);
+    items.forEach((label, i) => {
+      const start = i * slice;
+      const end = start + slice;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, end);
+      ctx.closePath();
+      ctx.fillStyle = palette[i % palette.length];
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(start + slice / 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(label.slice(0, 16), r - 10, 3);
+      ctx.restore();
+    });
+  }
+
+  function spinPlatformRoulette(event) {
+    triggerButtonFX(event, 'vip');
+    const items = PLATFORM_ROULETTE[state.platform] || PLATFORM_ROULETTE.netflix;
+    const pickIdx = Math.floor(Math.random() * items.length);
+    rouletteAngle += 720 + pickIdx * (360 / items.length);
+    const canvas = document.getElementById('rouletteCanvas');
+    if (canvas) canvas.style.transform = `rotate(${rouletteAngle}deg)`;
+    setTimeout(() => {
+      const res = document.getElementById('rouletteResult');
+      if (res) res.textContent = `✦ ${items[pickIdx]}`;
+      spawnConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.6);
+    }, 2400);
+  }
+
+  function toggleFlipCard(card, event) {
+    triggerButtonFX(event, 'love');
+    const messages = [
+      'Cada momento contigo valió la pena.',
+      'Un recuerdo que ilumina cualquier día.',
+      'Lo bueno de esta historia siempre quedará.'
+    ];
+    card.classList.toggle('flipped');
+    const idx = Array.from(card.parentElement.children).indexOf(card);
+    card.innerHTML = card.classList.contains('flipped')
+      ? `<span>${messages[idx % messages.length]}</span>`
+      : `<strong>Detalle 0${idx + 1}</strong><span>Tocar</span>`;
+  }
+
+  function triggerButtonFX(event, kind = 'generic') {
+    if (!event || !event.currentTarget) return;
+    const btn = event.currentTarget;
+    const clsMap = {
+      play: 'anim-play-pop',
+      letter: 'anim-letter-spin',
+      list: 'anim-list-bounce',
+      love: 'anim-love-spin',
+      vip: 'anim-vip-portal',
+      generic: 'anim-generic-pop'
+    };
+    const cls = clsMap[kind] || 'anim-generic-pop';
+    btn.classList.remove(cls);
+    void btn.offsetWidth;
+    btn.classList.add(cls);
+    setTimeout(() => btn.classList.remove(cls), 260);
+
+    if (state.buttonHeartsEnabled) {
+      const rect = btn.getBoundingClientRect();
+      spawnHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, state.tier === 'vip' ? 11 : 7);
+    }
+  }
+
+  function spawnHeartBurst(x, y, count = 7) {
+    if (!state.buttonHeartsEnabled) return;
+    const symbols = ['♥', '❤', '💕', '💖'];
+    for (let i = 0; i < count; i++) {
+      const span = document.createElement('span');
+      span.className = 'floating-heart';
+      span.textContent = symbols[i % symbols.length];
+      span.style.left = (x + (Math.random() * 54 - 27)) + 'px';
+      span.style.top = (y + (Math.random() * 18 - 9)) + 'px';
+      span.style.fontSize = (15 + Math.random() * 12) + 'px';
+      span.style.setProperty('--dx', (Math.random() * 90 - 45) + 'px');
+      span.style.setProperty('--rot', (Math.random() * 46 - 23) + 'deg');
+      document.body.appendChild(span);
+      setTimeout(() => span.remove(), 1450);
+    }
+  }
+
+  function spawnConfettiBurst(x, y) {
+    const colors = ['#f43f5e', '#facc15', '#38bdf8', '#c084fc', '#4ade80'];
+    for (let i = 0; i < 22; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti-piece';
+      c.style.left = (x + (Math.random() * 140 - 70)) + 'px';
+      c.style.top = (y - 30) + 'px';
+      c.style.background = colors[i % colors.length];
+      c.style.setProperty('--cx', (Math.random() * 160 - 80) + 'px');
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 1700);
+    }
+  }
+
+  function handleFavoriteAction(event) {
+    triggerButtonFX(event, 'list');
+    if (event && event.currentTarget) event.currentTarget.textContent = '✓ En Mi lista';
+  }
+
+  function handleLoveAction(event) {
+    triggerButtonFX(event, 'love');
+    state.loveScore = Math.min(100, (state.loveScore || 96) + 1);
+    renderAppShell();
+  }
+
+  function openSecretModal(event) {
+    if (event) triggerButtonFX(event, 'letter');
+    document.getElementById('secretModalTitle').textContent = `Para ${state.coupleNames}`;
+    document.getElementById('secretModalBody').textContent = state.secretLetter || 'Gracias por cada momento compartido.';
+    document.getElementById('secretModalSign').textContent = state.signature;
+    document.getElementById('secretModal').classList.add('open');
+  }
+
+  function saveInHeart(event) {
+    triggerButtonFX(event, 'love');
+    spawnHeartBurst(window.innerWidth / 2, window.innerHeight / 2, 14);
+    setTimeout(() => closeModal('secretModal'), 360);
+  }
+
+  function openEpisodeModal(idx, event) {
+    if (event) triggerButtonFX(event, 'generic');
+    const ep = getVisibleEpisodes()[idx];
+    if (!ep) return;
+    document.getElementById('epModalTag').textContent = `CAPÍTULO ${idx + 1}`;
+    document.getElementById('epModalImg').src = ep.img;
+    document.getElementById('epModalTitle').textContent = ep.title;
+    document.getElementById('epModalDesc').textContent = ep.desc;
+    document.getElementById('episodeModal').classList.add('open');
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('open');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeVipCinema();
+      ['pwaInstallModal', 'secretModal', 'episodeModal', 'pinModal', 'creatorModal'].forEach(closeModal);
+    }
+  });
+
+  function cycleTier(event) {
+    triggerButtonFX(event, 'generic');
+    const order = ['basic', 'plus', 'vip'];
+    state.tier = order[(order.indexOf(state.tier) + 1) % order.length];
+    applyThemeClasses();
+    if (hasStarted) renderAppShell(); else renderStartScreen();
+  }
+
+  function toggleParticles(event) {
+    triggerButtonFX(event, 'generic');
+    particlesEnabled = !particlesEnabled;
+    document.getElementById('dockParticlesBtn').textContent = particlesEnabled ? '✨ Partículas: ON' : '✨ Partículas: OFF';
+  }
+
+  function toggleButtonHearts(event) {
+    state.buttonHeartsEnabled = !state.buttonHeartsEnabled;
+    applyThemeClasses();
+    if (state.buttonHeartsEnabled && event) triggerButtonFX(event, 'love');
+  }
+
+  function toggleClientPreview(event) {
+    triggerButtonFX(event, 'generic');
+    clientPreviewMode = !clientPreviewMode;
+    const hideIds = ['dockTierBtn', 'dockParticlesBtn', 'dockBtnHeartsBtn'];
+    const prevBtn = document.getElementById('dockPreviewBtn');
+    if (clientPreviewMode) {
+      hideIds.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+      prevBtn.style.gridColumn = 'span 2';
+      prevBtn.textContent = '🔙 Salir Vista Cliente';
+    } else {
+      hideIds.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = ''; });
+      prevBtn.style.gridColumn = '';
+      prevBtn.textContent = '👁️ Vista Cliente';
+    }
+  }
+
+  function openPinOrCreator(event) {
+    triggerButtonFX(event, 'generic');
+    if (creatorUnlocked) openCreatorModal();
+    else {
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinModal').classList.add('open');
+    }
+  }
+
+  function verifyPin() {
+    const val = document.getElementById('pinInput').value.trim();
+    if (val === state.pin || val === '2026') {
+      creatorUnlocked = true;
+      closeModal('pinModal');
+      openCreatorModal();
+    } else {
+      alert('PIN incorrecto. Usa 2026.');
+    }
+  }
+
+  function openCreatorModal() {
+    document.getElementById('cfgPlatform').value = state.platform;
+    document.getElementById('cfgTier').value = state.tier;
+    document.getElementById('cfgParticleStyle').value = state.particleStyle;
+    document.getElementById('cfgButtonHearts').value = state.buttonHeartsEnabled ? 'on' : 'off';
+    document.getElementById('cfgClientName').value = state.clientName;
+    document.getElementById('cfgCoupleNames').value = state.coupleNames;
+    document.getElementById('cfgSpecialDate').value = state.specialDate;
+    document.getElementById('cfgTitle').value = state.title;
+    document.getElementById('cfgDedication').value = state.dedication;
+    document.getElementById('cfgSecretLetter').value = state.secretLetter;
+    document.getElementById('cfgSignature').value = state.signature;
+    document.getElementById('cfgSongTitle').value = state.songTitle;
+    renderSavedOrders();
+    document.getElementById('creatorModal').classList.add('open');
+  }
+
+  function syncFromCreator() {
+    state.platform = document.getElementById('cfgPlatform').value;
+    state.tier = document.getElementById('cfgTier').value;
+    state.particleStyle = document.getElementById('cfgParticleStyle').value;
+    state.buttonHeartsEnabled = document.getElementById('cfgButtonHearts').value === 'on';
+    state.clientName = document.getElementById('cfgClientName').value || 'Cliente';
+    state.coupleNames = document.getElementById('cfgCoupleNames').value || 'Tú & Yo';
+    state.specialDate = document.getElementById('cfgSpecialDate').value || '2024-02-14';
+    state.title = document.getElementById('cfgTitle').value || 'NUESTRA HISTORIA';
+    state.dedication = document.getElementById('cfgDedication').value;
+    state.secretLetter = document.getElementById('cfgSecretLetter').value;
+    state.signature = document.getElementById('cfgSignature').value;
+    state.songTitle = document.getElementById('cfgSongTitle').value;
+
+    applyThemeClasses();
+    if (hasStarted) renderAppShell(); else renderStartScreen();
+  }
+
+  function handleImageUpload(event, target) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const maxW = 720;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.78);
+        if (target === 'slider') {
+          state.vipExtraSlides = [...(state.vipExtraSlides || []), compressed].slice(-4);
+        } else {
+          state.posterImg = compressed;
+        }
+        if (hasStarted) renderAppShell();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveClientOrder() {
+    try {
+      const list = JSON.parse(localStorage.getItem('dedicatorias_orders_v4') || '[]');
+      const copy = JSON.parse(JSON.stringify(state));
+      const idx = list.findIndex(o => o.clientName === copy.clientName);
+      if (idx >= 0) list[idx] = copy;
+      else list.unshift(copy);
+      localStorage.setItem('dedicatorias_orders_v4', JSON.stringify(list.slice(0, 20)));
+      renderSavedOrders();
+    } catch (e) {}
+  }
+
+  function renderSavedOrders() {
+    const container = document.getElementById('savedOrdersList');
+    if (!container) return;
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem('dedicatorias_orders_v4') || '[]'); } catch (e) {}
+    if (!list.length) {
+      container.innerHTML = '<p style="font-size:12px; color:var(--muted);">Aún no hay pedidos guardados.</p>';
+      return;
+    }
+    container.innerHTML = list.map((item, i) => `
+      <div class="order-pill">
+        <div>
+          <strong>${escapeHtml(item.clientName)}</strong>
+          <div style="font-size:10px; color:var(--muted);">${item.platform.toUpperCase()} · ${item.tier.toUpperCase()}</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="dock-btn accent" onclick="loadClientOrder(${i})">Cargar</button>
+          <button type="button" class="dock-btn" onclick="deleteClientOrder(${i})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function loadClientOrder(i) {
+    const list = JSON.parse(localStorage.getItem('dedicatorias_orders_v4') || '[]');
+    if (!list[i]) return;
+    state = JSON.parse(JSON.stringify(list[i]));
+    applyThemeClasses();
+    openCreatorModal();
+    if (hasStarted) renderAppShell(); else renderStartScreen();
+  }
+
+  function deleteClientOrder(i) {
+    const list = JSON.parse(localStorage.getItem('dedicatorias_orders_v4') || '[]');
+    list.splice(i, 1);
+    localStorage.setItem('dedicatorias_orders_v4', JSON.stringify(list));
+    renderSavedOrders();
+  }
+
+  function resetDefaultState() {
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    applyThemeClasses();
+    openCreatorModal();
+    if (hasStarted) renderAppShell(); else renderStartScreen();
+  }
+
+  function buildCleanReadOnlyHtml() {
+    const cleanState = JSON.parse(JSON.stringify(state));
+    delete cleanState.pin;
+    const serialized = JSON.stringify(cleanState).replace(/</g, '\u003c');
+    const styleBlock = document.querySelector('style').innerHTML;
+
+    return `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="${ACCENT_MAP[cleanState.platform].hex}" id="metaThemeColor" />
+<link rel="manifest" id="pwaManifestLink" href="" />
+<link rel="apple-touch-icon" id="appleTouchIcon" href="" />
+<title>${escapeHtml(cleanState.title)} · ${escapeHtml(cleanState.coupleNames)}</title>
+<style>${styleBlock}</style>
+</head>
+<body class="plat-${cleanState.platform} tier-${cleanState.tier}">
+  <canvas id="ambientCanvas"></canvas>
+  <div class="aurora-glow"></div>
+  <section id="startScreen" class="plat-${cleanState.platform}"></section>
+  <div id="platformIntroOverlay"></div>
+  <main id="appShell"></main>
+
+  <div id="pwaInstallModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('pwaInstallModal')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="series-tag" style="margin:0;">📲 INSTALAR COMO APP EN TU TELÉFONO</span>
+        <button type="button" class="modal-close" onclick="closeModal('pwaInstallModal')">✕</button>
+      </div>
+      <p style="font-size:13.5px; line-height:1.55; color:var(--muted); margin-bottom:12px;">
+        Esta dedicatoria está lista como <strong>App Instalable (PWA)</strong> para abrir a pantalla completa con su propio ícono:
+      </p>
+      <div class="letter-paper" style="font-size:13px;">
+        <strong>En Android (Chrome):</strong><br>
+        1. Toca los tres puntos <strong>⋮</strong> arriba a la derecha.<br>
+        2. Elige <strong>"Agregar a la pantalla principal"</strong> o <strong>"Instalar aplicación"</strong>.<br><br>
+        <strong>En iPhone (Safari):</strong><br>
+        1. Toca el botón <strong>Compartir ⬆️</strong> abajo.<br>
+        2. Elige <strong>"Agregar a inicio"</strong>.
+      </div>
+      <button type="button" class="btn-stream btn-primary-stream" onclick="closeModal('pwaInstallModal')">Entendido</button>
+    </div>
+  </div>
+
+  <div id="vipCinemaModal">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+      <span class="series-tag" id="cinemaPlatBanner" style="margin:0;">ESTRENO VIP</span>
+      <button type="button" class="modal-close" onclick="closeVipCinema(event)">✕</button>
+    </div>
+    <div class="cinema-stage">
+      <img id="cinemaImg" class="cinema-img" src="" alt="Escena VIP" />
+      <div class="cinema-caption">
+        <div style="font-size:11px; color:var(--accent); font-weight:800; margin-bottom:3px;" id="cinemaSceneLabel"></div>
+        <div style="font-size:15px; font-weight:800;" id="cinemaSceneCaption"></div>
+      </div>
+    </div>
+    <div>
+      <div class="cinema-progress">
+        <div class="cinema-progress-fill" id="cinemaProgressBar"></div>
+      </div>
+      <div class="cta-row">
+        <button type="button" class="btn-stream btn-secondary-stream" onclick="stepCinemaSlide(-1, event)">‹ Anterior</button>
+        <button type="button" class="btn-stream btn-primary-stream" onclick="stepCinemaSlide(1, event)">Siguiente ›</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="secretModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('secretModal')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="series-tag" style="margin:0;">CARTA SECRETA DESBLOQUEADA</span>
+        <button type="button" class="modal-close" onclick="closeModal('secretModal')">✕</button>
+      </div>
+      <h3 style="font-size:20px; margin-bottom:10px;" id="secretModalTitle"></h3>
+      <div class="letter-paper" id="secretModalBody"></div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px; text-align:right;" id="secretModalSign"></p>
+      <div class="cta-row">
+        <button type="button" class="btn-stream btn-secondary-stream" onclick="closeModal('secretModal')">Cerrar</button>
+        <button type="button" class="btn-stream btn-primary-stream" onclick="saveInHeart(event)">Guardar recuerdo</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="episodeModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('episodeModal')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="series-tag" style="margin:0;" id="epModalTag">RECUERDO ESPECIAL</span>
+        <button type="button" class="modal-close" onclick="closeModal('episodeModal')">✕</button>
+      </div>
+      <img id="epModalImg" src="" alt="Recuerdo" style="width:100%; height:190px; object-fit:cover; object-position:center 22%; border-radius:12px; margin-bottom:12px;" />
+      <h3 id="epModalTitle" style="font-size:19px; margin-bottom:8px;"></h3>
+      <p id="epModalDesc" style="font-size:13.5px; line-height:1.6; color:var(--muted); margin-bottom:14px;"></p>
+      <button type="button" class="btn-stream btn-primary-stream" onclick="closeModal('episodeModal')">Volver a la historia</button>
+    </div>
+  </div>
+
+<script>
+  const ALL_EPISODES = ${JSON.stringify(ALL_EPISODES)};
+  const PLATFORM_ROULETTE = ${JSON.stringify(PLATFORM_ROULETTE)};
+  const ACCENT_MAP = ${JSON.stringify(ACCENT_MAP)};
+  let state = ${serialized};
+  let hasStarted = false;
+  let particlesEnabled = true;
+  let audioCtx = null;
+  let isPlayingAudio = false;
+  let melodyTimer = null;
+  let introTimer = null;
+  let heroSlideIndex = 0;
+  let cinemaIndex = 0;
+  let cinemaTimer = null;
+  let cinemaProgress = 0;
+  let rouletteAngle = 0;
+  let touchStartX = 0;
+  let deferredInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstallPrompt = e; });
+  ${setupPwaManifest.toString()}
+  ${triggerInstallApp.toString()}
+  ${applyThemeClasses.toString()}
+  ${getVisibleEpisodes.toString()}
+  ${getVipSlides.toString()}
+  ${renderStartScreen.toString()}
+  ${enterExperience.toString()}
+  ${playPlatformIntro.toString()}
+  ${finishIntroEarly.toString()}
+  ${backToStartScreen.toString()}
+  ${renderAppShell.toString()}
+  ${handlePrimaryPlay.toString()}
+  ${openVipCinema.toString()}
+  ${renderCinemaFrame.toString()}
+  ${startCinemaLoop.toString()}
+  ${stopCinemaTimer.toString()}
+  ${stepCinemaSlide.toString()}
+  ${closeVipCinema.toString()}
+  ${stopVipCinema.toString()}
+  ${handleSliderTouchStart.toString()}
+  ${handleSliderTouchEnd.toString()}
+  ${changeHeroSlide.toString()}
+  ${setHeroSlide.toString()}
+  ${drawPlatformRoulette.toString()}
+  ${spinPlatformRoulette.toString()}
+  ${toggleFlipCard.toString()}
+  ${triggerButtonFX.toString()}
+  ${spawnHeartBurst.toString()}
+  ${spawnConfettiBurst.toString()}
+  ${handleFavoriteAction.toString()}
+  ${handleLoveAction.toString()}
+  ${openSecretModal.toString()}
+  ${saveInHeart.toString()}
+  ${openEpisodeModal.toString()}
+  ${closeModal.toString()}
+  ${updateLiveCounter.toString()}
+  ${startMelody.toString()}
+  ${toggleAudio.toString()}
+  ${escapeHtml.toString()}
+  ${initAmbientCanvas.toString()}
+  applyThemeClasses();
+  renderStartScreen();
+  initAmbientCanvas();
+  setInterval(updateLiveCounter, 1000);
+<\/script>
+</body>
+</html>`;
+  }
+
+  function downloadCleanHtml(mode) {
+    const html = buildCleanReadOnlyHtml();
+    const slug = (state.clientName || 'cliente').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const filename = mode === 'index.html' ? 'index.html' : `${slug}.html`;
+    try {
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (e) {
+      showCleanHtmlBox();
+    }
+  }
+
+  function showCleanHtmlBox() {
+    const box = document.getElementById('exportCodeBox');
+    box.style.display = 'block';
+    box.value = buildCleanReadOnlyHtml();
+    box.focus();
+    box.select();
+    try { document.execCommand('copy'); } catch (e) {}
+  }
+
+  function generateQrCanvas() {
+    const url = (document.getElementById('cfgQrUrl').value || 'https://alexgamesdsk.github.io').trim();
+    const wrap = document.getElementById('qrPreviewWrap');
+    const canvas = document.getElementById('qrCanvas');
+    const ctx = canvas.getContext('2d');
+    wrap.style.display = 'block';
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, 240, 280);
+    ctx.strokeStyle = ACCENT_MAP[state.platform].hex;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, 228, 268);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(35, 24, 170, 170);
+
+    ctx.fillStyle = '#09090b';
+    const size = 21;
+    const cell = 150 / size;
+    const ox = 45, oy = 34;
+    function drawFinder(fx, fy) {
+      ctx.fillRect(ox + fx * cell, oy + fy * cell, 7 * cell, 7 * cell);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(ox + (fx + 1) * cell, oy + (fy + 1) * cell, 5 * cell, 5 * cell);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(ox + (fx + 2) * cell, oy + (fy + 2) * cell, 3 * cell, 3 * cell);
+    }
+    drawFinder(0, 0);
+    drawFinder(size - 7, 0);
+    drawFinder(0, size - 7);
+
+    let hash = 0;
+    for (let i = 0; i < url.length; i++) hash = ((hash << 5) - hash) + url.charCodeAt(i);
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if ((r < 8 && c < 8) || (r < 8 && c > size - 9) || (r > size - 9 && c < 8)) continue;
+        const v = Math.abs(Math.sin(hash + r * 31 + c * 17));
+        if (v > 0.48) ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
+      }
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(state.coupleNames.slice(0, 24), 120, 222);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('Escanea e instala tu recuerdo', 120, 244);
+  }
+
+  function downloadQrPng() {
+    const canvas = document.getElementById('qrCanvas');
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `qr-${(state.clientName || 'cliente').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+    a.click();
+  }
+
+  function updateLiveCounter() {
+    const grid = document.getElementById('liveCounterGrid');
+    if (!grid) return;
+    const start = new Date(state.specialDate + 'T00:00:00');
+    const diff = Math.max(0, Date.now() - start.getTime());
+    const days = Math.floor(diff / 86400000);
+    const hours = Math.floor((diff % 86400000) / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    const secs = Math.floor((diff % 60000) / 1000);
+    grid.innerHTML = `
+      <div class="counter-cell"><div class="counter-num">${days}</div><div class="counter-lbl">Días</div></div>
+      <div class="counter-cell"><div class="counter-num">${hours}</div><div class="counter-lbl">Horas</div></div>
+      <div class="counter-cell"><div class="counter-num">${mins}</div><div class="counter-lbl">Min</div></div>
+      <div class="counter-cell"><div class="counter-num">${secs}</div><div class="counter-lbl">Seg</div></div>
+    `;
+  }
+
+  function startMelody() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      isPlayingAudio = true;
+      const eq = document.getElementById('eqBars');
+      if (eq) eq.classList.add('playing');
+      if (melodyTimer) clearInterval(melodyTimer);
+
+      const notes = [261.63, 329.63, 392.00, 493.88, 523.25, 392.00];
+      let step = 0;
+
+      melodyTimer = setInterval(() => {
+        if (!isPlayingAudio) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = notes[step % notes.length];
+        gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.9);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.95);
+        step++;
+      }, 650);
+    } catch (e) {}
+  }
+
+  function toggleAudio(event) {
+    if (event) triggerButtonFX(event, 'generic');
+    if (isPlayingAudio) {
+      isPlayingAudio = false;
+      if (melodyTimer) clearInterval(melodyTimer);
+      renderAppShell();
+    } else {
+      startMelody();
+      renderAppShell();
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function initAmbientCanvas() {
+    const canvas = document.getElementById('ambientCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const items = Array.from({ length: 22 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      vy: 0.35 + Math.random() * 0.75,
+      size: 10 + Math.random() * 10,
+      alpha: 0.18 + Math.random() * 0.35
+    }));
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (particlesEnabled) {
+        const glyphs = { hearts: '♥', petals: '❀', stars: '★', sparkles: '✦' };
+        const g = glyphs[state.particleStyle] || '♥';
+        const ac = ACCENT_MAP[state.platform] || ACCENT_MAP.netflix;
+        items.forEach(p => {
+          p.y -= p.vy;
+          if (p.y < -20) {
+            p.y = canvas.height + 20;
+            p.x = Math.random() * canvas.width;
+          }
+          ctx.fillStyle = `rgba(${ac.rgb}, ${p.alpha})`;
+          ctx.font = `${p.size}px sans-serif`;
+          ctx.fillText(g, p.x, p.y);
+        });
+      }
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  applyThemeClasses();
+  renderStartScreen();
+  initAmbientCanvas();
+  setInterval(updateLiveCounter, 1000);
+</script>
+</body>
+</html>
